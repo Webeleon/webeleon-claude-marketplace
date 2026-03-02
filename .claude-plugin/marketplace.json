@@ -1,0 +1,9 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "webeleon-marketplace",
+  "description": "Webeleon's Claude Code plugin marketplace",
+  "owner": {
+    "name": "Webeleon"
+  },
+  "plugins": []
+}
