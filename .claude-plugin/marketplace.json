@@ -5,5 +5,17 @@
   "owner": {
     "name": "Webeleon"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "obsidian-daily-notes",
+      "source": "./plugins/obsidian-daily-notes",
+      "description": "Automatically logs reflective session summaries to Obsidian daily notes when a Claude Code session ends",
+      "version": "1.1.0",
+      "author": {
+        "name": "Webeleon"
+      },
+      "license": "MIT",
+      "keywords": ["obsidian", "daily-notes", "session-log", "journal", "reflection"]
+    }
+  ]
 }
