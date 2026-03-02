@@ -180,27 +180,27 @@ function callAnthropicAPI(transcriptText) {
 **Goal**: <one sentence — what the user set out to do>
 
 **What was achieved**:
-- <2-6 bullet points of concrete results>
+- <2-6 bullet points of concrete results and accomplishments>
 
 **What worked**:
 - <1-3 bullet points — approaches, tools, or decisions that went well>
 
 **What went wrong**:
-- <1-3 bullet points — errors, dead ends, or unexpected issues>
+- <1-3 bullet points — errors, dead ends, or unexpected issues encountered>
 - If nothing went wrong, write "Nothing notable"
 
 **What we can do better**:
-- <1-3 bullet points — improvements for next time>
+- <1-3 bullet points — improvements, shortcuts, or alternative approaches for next time>
 - If nothing comes to mind, write "Nothing notable"
 
 **Outcome**: <one sentence — completed, partially done, blocked, etc.>
 
 **Next steps**:
-- <remaining work or follow-ups, or "None">
+- <remaining work or follow-ups clearly implied by the session, or "None">
 
 Rules:
-- Be specific: name actual files, functions, technologies, and errors.
-- Be honest: don't sugarcoat issues or pad empty sections.
+- Be specific and concrete. Name actual files, functions, technologies, and errors.
+- Be honest in retrospective sections — don't sugarcoat issues or pad empty sections.
 - Do not speculate about next steps not implied by the session.
 - Output ONLY the summary, no preamble or explanation.
 
@@ -282,11 +282,7 @@ function buildEntry() {
   if (summary) {
     body = summary;
   } else {
-    // Fallback: basic metadata-only entry
-    const successCount = transcript.toolResults.filter(
-      (t) => !t.isError
-    ).length;
-    const errorCount = transcript.toolResults.filter((t) => t.isError).length;
+    // Fallback: same template structure without AI summarization
     const firstUserMsg = transcript.userMessages[0] || "Unknown";
     const goalSnippet =
       firstUserMsg.length > 120
@@ -295,7 +291,22 @@ function buildEntry() {
 
     body = `**Goal**: ${goalSnippet}
 
-**Session stats**: ${transcript.userMessages.length} user messages, ${successCount} successful tool calls, ${errorCount} errors`;
+**What was achieved**:
+- Session completed (${transcript.userMessages.length} user messages, ${transcript.toolResults.length} tool calls)
+
+**What worked**:
+- Nothing notable
+
+**What went wrong**:
+- Nothing notable
+
+**What we can do better**:
+- Nothing notable
+
+**Outcome**: Session ended (no API key available for detailed summary)
+
+**Next steps**:
+- None`;
   }
 
   return `### ${time} - ${projectName} (${duration})
