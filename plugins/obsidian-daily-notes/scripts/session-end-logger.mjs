@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { join, basename } from "path";
 import { homedir } from "os";
-import { request } from "https";
+import { request } from "http";
 
 // ── Step 1: Read hook input from stdin ──────────────────────────────────────
 
@@ -166,16 +166,56 @@ if (!transcript) {
 
 const projectName = basename(cwd || "unknown-project");
 
+const CHAR_BUDGET = 400_000; // ~100-130k tokens, safe within Haiku's 200k limit
+
 function buildTranscriptText(transcript) {
-  // Send the full raw transcript — Haiku 4.5 supports 200k context
-  return transcript.rawTranscript;
+  const lines = transcript.rawTranscript.split("\n");
+  const parts = [];
+
+  for (const line of lines) {
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+
+    const role = entry.type || entry.role;
+
+    if (role === "user") {
+      const text = extractTextContent(entry);
+      if (text) parts.push(`[user]\n${text}`);
+    } else if (role === "assistant") {
+      const text = extractTextContent(entry);
+      if (text) parts.push(`[assistant]\n${text}`);
+
+      for (const tool of extractToolUses(entry)) {
+        const key = tool.input?.file_path || tool.input?.command || tool.input?.pattern || "";
+        parts.push(`[tool_use] ${tool.name}${key ? `: ${key}` : ""}`);
+      }
+    } else if (role === "tool_result" || role === "tool") {
+      const isError = entry.is_error || entry.content?.includes?.("Error") || false;
+      parts.push(`[tool_result] ${isError ? "[ERROR]" : "[OK]"}`);
+    }
+  }
+
+  const condensed = parts.join("\n\n");
+
+  if (condensed.length <= CHAR_BUDGET) {
+    return condensed;
+  }
+
+  // Keep first 40% and last 40% so the model sees both goal and outcome
+  const headSize = Math.floor(CHAR_BUDGET * 0.4);
+  const tailSize = Math.floor(CHAR_BUDGET * 0.4);
+  const head = condensed.slice(0, headSize);
+  const tail = condensed.slice(-tailSize);
+  const droppedChars = condensed.length - headSize - tailSize;
+  return `${head}\n\n[... ${droppedChars} characters truncated ...]\n\n${tail}`;
 }
 
 function callAnthropicAPI(transcriptText) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return Promise.resolve(null);
-
-  const prompt = `You are summarizing a Claude Code session transcript (JSONL format). Write a concise, reflective summary using this EXACT structure:
+  const prompt = `You are summarizing a Claude Code session transcript. Write a concise, reflective summary using this EXACT structure:
 
 **Goal**: <one sentence — what the user set out to do>
 
@@ -208,21 +248,20 @@ Session transcript:
 ${transcriptText}`;
 
   const body = JSON.stringify({
-    model: "claude-haiku-4-5-20251001",
-    max_tokens: 2048,
+    model: "qwen/qwen3.5-35b-a3b",
+    max_tokens: 8192,
     messages: [{ role: "user", content: prompt }],
   });
 
   return new Promise((resolve) => {
     const req = request(
       {
-        hostname: "api.anthropic.com",
+        hostname: "127.0.0.1",
+        port: 1234,
         path: "/v1/messages",
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
         },
       },
       (res) => {
@@ -231,17 +270,43 @@ ${transcriptText}`;
         res.on("end", () => {
           try {
             const parsed = JSON.parse(data);
-            const text = parsed.content?.[0]?.text;
+            if (parsed.error) {
+              process.stderr.write(
+                `[obsidian-daily-notes] API error: ${parsed.error.type}: ${parsed.error.message}\n`
+              );
+              resolve(null);
+              return;
+            }
+            const rawText = parsed.content?.[0]?.text;
+            const text = rawText
+              ? rawText.replace(/<think>[\s\S]*?<\/think>/g, "").trim()
+              : null;
+            if (!text) {
+              process.stderr.write(
+                `[obsidian-daily-notes] API returned no content (status ${res.statusCode})\n`
+              );
+            }
             resolve(text || null);
-          } catch {
+          } catch (e) {
+            process.stderr.write(
+              `[obsidian-daily-notes] Failed to parse API response: ${e.message}\n`
+            );
             resolve(null);
           }
         });
       }
     );
 
-    req.on("error", () => resolve(null));
-    req.setTimeout(30000, () => {
+    req.on("error", (e) => {
+      process.stderr.write(
+        `[obsidian-daily-notes] API request failed: ${e.message}\n`
+      );
+      resolve(null);
+    });
+    req.setTimeout(120000, () => {
+      process.stderr.write(
+        `[obsidian-daily-notes] API request timed out after 120s\n`
+      );
       req.destroy();
       resolve(null);
     });
@@ -303,7 +368,7 @@ function buildEntry() {
 **What we can do better**:
 - Nothing notable
 
-**Outcome**: Session ended (no API key available for detailed summary)
+**Outcome**: Session ended (LM Studio not available for detailed summary)
 
 **Next steps**:
 - None`;
