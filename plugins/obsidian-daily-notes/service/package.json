@@ -1,0 +1,10 @@
+{
+  "name": "claude-obsidian-service",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "bun run index.ts",
+    "test": "bun test",
+    "test:all": "bun test ../scripts/enqueue-session.test.mjs && bun test"
+  }
+}

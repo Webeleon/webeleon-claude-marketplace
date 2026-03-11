@@ -44,7 +44,28 @@ The config file is stored at `~/.config/claude-obsidian/config.json` with these 
 
 7. Confirm setup is complete and explain that session summaries will now be appended to daily notes automatically.
 
+## 7. Start the background service
+
+The session-end hook only enqueues jobs — a background bun service processes them (calls LM Studio, writes to Obsidian).
+
+Tell the user to start it:
+
+```bash
+cd <plugin-root>/service && bun run start
+```
+
+To process the backlog once and exit (useful for cron or manual runs):
+
+```bash
+cd <plugin-root>/service && bun run index.ts --once
+```
+
+The service watches `~/.local/share/claude-obsidian/queue/` for new jobs. It must be running for automatic session logging to work.
+
+To keep it running persistently, the user can use a process manager (e.g. `pm2`, `launchd`, or run it in a tmux/screen session).
+
 ## Notes
 
 - Expand `~` to the full home directory path when writing the config
 - To log a session, use `/obsidian-daily-notes:log` at the end of a session
+- The background service must be running for automatic session-end logging — see step 7

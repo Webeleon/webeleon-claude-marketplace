@@ -1,11 +1,10 @@
 {
   "name": "obsidian-daily-notes",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "Automatically logs reflective session summaries to Obsidian daily notes when a Claude Code session ends",
   "author": {
     "name": "Webeleon"
   },
   "license": "MIT",
-  "keywords": ["obsidian", "daily-notes", "session-log", "journal", "reflection"],
-  "hooks": "./hooks/hooks.json"
+  "keywords": ["obsidian", "daily-notes", "session-log", "journal", "reflection"]
 }

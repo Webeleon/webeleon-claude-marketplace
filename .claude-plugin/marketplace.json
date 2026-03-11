@@ -10,7 +10,7 @@
       "name": "obsidian-daily-notes",
       "source": "./plugins/obsidian-daily-notes",
       "description": "Automatically logs reflective session summaries to Obsidian daily notes when a Claude Code session ends",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "author": {
         "name": "Webeleon"
       },
